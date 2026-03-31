@@ -1,0 +1,303 @@
+---
+title: "Migration Guide"
+description: "Migrate your Zag project to v1. Covers the new useMachine API, controlled/uncontrolled value patterns, type renames, Toast changes, and performance improvements."
+---
+
+After years of refinement, Zag v1 moves from an external store to the native reactive primitives of each supported framework. This delivers significant performance and bundle-size improvements while simplifying the API for controlled and uncontrolled state.
+
+## What changed
+
+### `useMachine` signature
+
+`useMachine` now returns a **`service` object** instead of a `[state, send]` tuple. The machine definition is passed directly as an object — no longer as a function call.
+
+<CodeGroup>
+
+```tsx before.tsx
+const [state, send] = useMachine(avatar.machine({ id: useId() }))
+```
+
+```tsx after.tsx
+const service = useMachine(avatar.machine, { id: useId() })
+```
+
+</CodeGroup>
+
+<Tip>
+Use "Find and Replace" across your codebase to migrate `useMachine` call sites quickly. The pattern is consistent across all components.
+</Tip>
+
+#### TypeScript caveat for generic components
+
+Because `machine` is now an object rather than a function, TypeScript inference is limited for generic components such as `combobox` and `select`. Use the exported `Machine` type to cast:
+
+```ts
+import * as combobox from "@zag-js/combobox"
+
+useMachine(combobox.machine as combobox.Machine<Item>)
+```
+
+---
+
+### Controlled vs uncontrolled value
+
+Previously, you passed the initial value to the machine constructor and a controlled value inside a separate `context` option — a pattern that was error-prone and confusing.
+
+Now both options live at the same level with explicit names:
+
+<CodeGroup>
+
+```tsx before.tsx
+const [state, send] = useMachine(numberInput.machine({ value: "10" }), {
+  context: {
+    value: "10", // controlled
+  },
+})
+```
+
+```tsx after.tsx
+const service = useMachine(numberInput.machine, {
+  defaultValue: "10", // uncontrolled initial value
+  value: "10",        // controlled value
+})
+```
+
+</CodeGroup>
+
+This change applies to all components that have a `value` prop.
+
+---
+
+### Controlled vs uncontrolled open state
+
+The same pattern applies to disclosure components (Dialog, Popover, Tooltip, etc.). The `open.controlled` workaround is removed:
+
+<CodeGroup>
+
+```tsx before.tsx
+const [state, send] = useMachine(dialog.machine({ open: true }), {
+  context: {
+    open: true,
+    "open.controlled": true,
+  },
+})
+```
+
+```tsx after.tsx
+const service = useMachine(dialog.machine, {
+  defaultOpen: true, // uncontrolled initial state
+  open: true,        // controlled state
+})
+```
+
+</CodeGroup>
+
+---
+
+### Type renames
+
+The `Context` type exported by each component package is renamed to `Props`:
+
+<CodeGroup>
+
+```tsx before.tsx
+import * as accordion from "@zag-js/accordion"
+
+interface MyProps extends accordion.Context {}
+```
+
+```tsx after.tsx
+import * as accordion from "@zag-js/accordion"
+
+interface MyProps extends accordion.Props {}
+```
+
+</CodeGroup>
+
+---
+
+### Toast
+
+The toast component now requires you to create an explicit store (manager) and pass it to the machine. This removes the need to propagate the `toaster` through React context.
+
+<CodeGroup>
+
+```tsx before.tsx
+const [state, send] = useMachine(
+  toast.group.machine({ overlap: false, placement: "bottom" }),
+)
+
+const toaster = toast.group.connect(state, send, normalizeProps)
+
+// propagate toaster via React context, then:
+toaster.create({ title: "Hello", description: "World" })
+```
+
+```tsx after.tsx
+// Create the store once, outside of any component
+const toaster = toast.createStore({
+  overlap: false,
+  placement: "bottom",
+})
+
+// Pass the store to the machine
+const service = useMachine(toast.group.machine, { store: toaster })
+
+// Use the store directly — no context propagation needed
+toaster.create({ title: "Hello", description: "World" })
+```
+
+</CodeGroup>
+
+<Note>
+For Solid.js users: use the `<Key>` component exported from `@zag-js/solid` when mapping over toast items instead of `<For>`.
+</Note>
+
+---
+
+## Removed
+
+<AccordionGroup>
+  <Accordion title="useActor hook">
+    `useActor` is removed. Use `useMachine` everywhere instead.
+  </Accordion>
+  <Accordion title="open.controlled context property">
+    Replaced by the explicit `defaultOpen` and `open` props described above.
+  </Accordion>
+  <Accordion title="Pagination: api.setCount">
+    Removed. Pass `count` as a prop directly to the machine instead:
+
+    ```tsx
+    const service = useMachine(pagination.machine, {
+      count: totalItems,
+    })
+    ```
+  </Accordion>
+  <Accordion title="Select and Combobox: api.setCollection">
+    Removed. Pass `collection` as a prop directly:
+
+    ```tsx
+    const service = useMachine(select.machine, {
+      collection,
+    })
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Bug fixes
+
+- **Menu**: Fixed context menu not updating positioning on subsequent right-clicks.
+- **Avatar**: Fixed `api.setSrc` not working.
+- **File Upload**: Fixed drag-and-drop failing when `directory` is `true`.
+- **Carousel**: Fixed initial page not being applied correctly. Fixed pagination sync breaking after interacting with dot indicators.
+
+---
+
+## Performance
+
+Zag v1 eliminates the external store in favor of each framework's native reactive primitives. The following benchmarks measure mount time for 10,000 instances of each component.
+
+<AccordionGroup>
+  <Accordion title="Avatar — ~27% faster mount, ~99% faster update">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 1007 ms }
+    { phase: "update", duration: 890 ms }
+
+    # After
+    { phase: "mount",  duration: 737 ms }
+    { phase: "update", duration: 2 ms }
+    ```
+  </Accordion>
+  <Accordion title="Accordion — ~61% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 2778 ms }
+    { phase: "update", duration: 2 ms }
+
+    # After
+    { phase: "mount", duration: 1079 ms }
+    ```
+  </Accordion>
+  <Accordion title="Collapsible — ~65% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 834 ms }
+    { phase: "update", duration: 2 ms }
+
+    # After
+    { phase: "mount", duration: 290 ms }
+    ```
+  </Accordion>
+  <Accordion title="Dialog — ~80% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 689 ms }
+    { phase: "update", duration: 2 ms }
+
+    # After
+    { phase: "mount", duration: 136 ms }
+    ```
+  </Accordion>
+  <Accordion title="Editable — ~56% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 1680 ms }
+    { phase: "update", duration: 2 ms }
+
+    # After
+    { phase: "mount", duration: 738 ms }
+    ```
+  </Accordion>
+  <Accordion title="Tooltip — ~82% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 798 ms }
+    { phase: "update", duration: 3 ms }
+
+    # After
+    { phase: "mount", duration: 140 ms }
+    ```
+  </Accordion>
+  <Accordion title="Presence — ~64% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 1414 ms }
+    { phase: "update", duration: 0 ms }
+
+    # After
+    { phase: "mount", duration: 502 ms }
+    ```
+  </Accordion>
+  <Accordion title="Tabs — ~6% faster mount">
+    ```sh
+    # Before
+    { phase: "mount",  duration: 4120 ms }
+    { phase: "update", duration: 2014 ms }
+
+    # After
+    { phase: "mount",          duration: 3880 ms }
+    { phase: "nested-update",  duration: 3179 ms }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Bundle size
+
+The `@zag-js/core` package powers every component. In v1 it is under 2 KB minified — a **98% reduction**.
+
+| | Size |
+|---|---|
+| Before | 13.78 KB |
+| After | 1.52 KB |
+
+---
+
+## Notes for contributors
+
+- `activities` is renamed to `effects`.
+- `prop`, `context`, and `refs` are now passed explicitly to the machine. Previously everything was folded into `context`, which had a measurable performance cost.
+- The `watch` syntax has changed significantly. Refer to any built-in machine for the current pattern — it works similarly to `useEffect` in React, with an explicit dependency-tracking step.
+- `createMachine` is now an identity function. The machine's reactive work is performed inside the framework's `useMachine` hook rather than at construction time.

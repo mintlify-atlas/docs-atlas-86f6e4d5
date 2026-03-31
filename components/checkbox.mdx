@@ -1,0 +1,319 @@
+---
+title: "Checkbox"
+description: "A control that allows users to toggle between checked, unchecked, and indeterminate states."
+---
+
+A checkbox allows users to make a binary choice between one of two possible mutually exclusive options. It also supports a tri-state indeterminate mode and integrates with HTML forms.
+
+**Features**
+
+- Tri-state support (`checked`, `unchecked`, `indeterminate`)
+- Syncs with `disabled` state of a parent `<fieldset>`
+- Syncs with form `reset` events
+- Can be toggled programmatically
+- Controlled and uncontrolled modes
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @zag-js/checkbox @zag-js/react
+```
+```bash yarn
+yarn add @zag-js/checkbox @zag-js/react
+```
+```bash pnpm
+pnpm add @zag-js/checkbox @zag-js/react
+```
+</CodeGroup>
+
+## Usage
+
+Import the checkbox package and connect the machine to your framework:
+
+```tsx
+import * as checkbox from "@zag-js/checkbox"
+import { useMachine, normalizeProps } from "@zag-js/react"
+import { useId } from "react"
+```
+
+The checkbox package exports two key functions:
+
+- `machine` — State machine logic.
+- `connect` — Maps machine state to JSX props and event handlers.
+
+<Tabs>
+  <Tab title="React">
+    ```tsx
+    import * as checkbox from "@zag-js/checkbox"
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import { useId } from "react"
+
+    export function Checkbox() {
+      const service = useMachine(checkbox.machine, {
+        id: useId(),
+      })
+
+      const api = checkbox.connect(service, normalizeProps)
+
+      return (
+        <label {...api.getRootProps()}>
+          <div {...api.getControlProps()} />
+          <span {...api.getLabelProps()}>Accept terms and conditions</span>
+          <input {...api.getHiddenInputProps()} />
+        </label>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup>
+    import * as checkbox from "@zag-js/checkbox"
+    import { useMachine, normalizeProps } from "@zag-js/vue"
+    import { useId, computed } from "vue"
+
+    const service = useMachine(checkbox.machine, { id: useId() })
+    const api = computed(() => checkbox.connect(service, normalizeProps))
+    </script>
+
+    <template>
+      <label v-bind="api.getRootProps()">
+        <div v-bind="api.getControlProps()" />
+        <span v-bind="api.getLabelProps()">Accept terms and conditions</span>
+        <input v-bind="api.getHiddenInputProps()" />
+      </label>
+    </template>
+    ```
+  </Tab>
+</Tabs>
+
+### Setting the initial checked state
+
+Set `defaultChecked` to `true` to start checked.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  defaultChecked: true,
+})
+```
+
+### Indeterminate checkboxes
+
+Set `defaultChecked` or `checked` to `"indeterminate"` for a tri-state checkbox.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  defaultChecked: "indeterminate",
+})
+```
+
+### Controlled checkbox
+
+Use `checked` and `onCheckedChange` to control state externally.
+
+```tsx
+const [checked, setChecked] = useState(false)
+
+const service = useMachine(checkbox.machine, {
+  checked,
+  onCheckedChange(details) {
+    // details => { checked: boolean | "indeterminate" }
+    setChecked(details.checked)
+  },
+})
+```
+
+### Disabling the checkbox
+
+Set `disabled` to `true` to prevent interaction.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  disabled: true,
+})
+```
+
+### Read-only checkbox
+
+Set `readOnly` to keep the checkbox focusable but prevent toggling.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  readOnly: true,
+})
+```
+
+### Listening for changes
+
+Use `onCheckedChange` to react when the checked state changes.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  onCheckedChange(details) {
+    // details => { checked: boolean | "indeterminate" }
+    console.log("checkbox is:", details.checked)
+  },
+})
+```
+
+### Usage within forms
+
+Set `name` and render `api.getHiddenInputProps()` to include the checkbox in form submissions.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  name: "newsletter",
+  value: "subscribed", // defaults to "on"
+})
+```
+
+```tsx
+<label {...api.getRootProps()}>
+  <div {...api.getControlProps()} />
+  <span {...api.getLabelProps()}>Subscribe to newsletter</span>
+  <input {...api.getHiddenInputProps()} />
+</label>
+```
+
+### Associating with an external form
+
+If the input belongs to a different form element, set `form` to that form's `id`.
+
+```tsx
+const service = useMachine(checkbox.machine, {
+  name: "newsletter",
+  form: "settings-form",
+})
+```
+
+## API Reference
+
+<ParamField path="checked" type='boolean | "indeterminate"'>
+  The controlled checked state of the checkbox.
+</ParamField>
+
+<ParamField path="defaultChecked" type='boolean | "indeterminate"'>
+  The initial checked state when rendered. Use when you don't need to control the checked state.
+</ParamField>
+
+<ParamField path="disabled" type="boolean">
+  Whether the checkbox is disabled.
+</ParamField>
+
+<ParamField path="readOnly" type="boolean">
+  Whether the checkbox is read-only. The checkbox remains focusable but cannot be toggled.
+</ParamField>
+
+<ParamField path="required" type="boolean">
+  Whether the checkbox is required for form submission.
+</ParamField>
+
+<ParamField path="invalid" type="boolean">
+  Whether the checkbox is in an invalid state.
+</ParamField>
+
+<ParamField path="name" type="string">
+  The `name` attribute of the hidden input. Used for form submissions.
+</ParamField>
+
+<ParamField path="value" type="string" default='"on"'>
+  The value submitted in the form when the checkbox is checked.
+</ParamField>
+
+<ParamField path="form" type="string">
+  The `id` of the form the checkbox belongs to, for cross-form association.
+</ParamField>
+
+<ParamField path="onCheckedChange" type='(details: { checked: boolean | "indeterminate" }) => void'>
+  Callback invoked when the checked state changes.
+</ParamField>
+
+## Styling
+
+Each part includes a `data-part` attribute you can target in CSS.
+
+### Parts
+
+| Part | Element | Description |
+|------|---------|-------------|
+| `root` | `label` | The root label element |
+| `control` | `div` | The visual checkbox control |
+| `label` | `span` | The label text |
+| `indicator` | `div` | Optional checkmark or icon inside the control |
+
+### Checked state
+
+`data-state` is set to `"checked"`, `"unchecked"`, or `"indeterminate"` on the root, control, and label parts.
+
+```css
+[data-part="root"][data-state="checked"] {
+  /* styles for the checked state */
+}
+
+[data-part="control"][data-state="indeterminate"] {
+  /* styles for the indeterminate state */
+}
+
+[data-part="label"][data-state="unchecked"] {
+  /* styles for the unchecked state */
+}
+```
+
+### Focused state
+
+When the hidden input is focused, `data-focus` is added to the root, control, and label parts.
+
+```css
+[data-part="root"][data-focus] {
+  /* styles for root focus state */
+}
+
+[data-part="control"][data-focus] {
+  /* styles for control focus state */
+}
+```
+
+### Disabled state
+
+When the checkbox is disabled, `data-disabled` is added to the root, control, and label parts.
+
+```css
+[data-part="root"][data-disabled] {
+  /* styles for the disabled root */
+}
+
+[data-part="control"][data-disabled] {
+  /* styles for the disabled control */
+}
+
+[data-part="label"][data-disabled] {
+  /* styles for the disabled label */
+}
+```
+
+### Invalid state
+
+When the checkbox is invalid, `data-invalid` is added to the root, control, and label parts.
+
+```css
+[data-part="root"][data-invalid] {
+  /* styles for the invalid root */
+}
+
+[data-part="control"][data-invalid] {
+  /* styles for the invalid control */
+}
+```
+
+## Accessibility
+
+The checkbox renders a visually-hidden `<input type="checkbox">` to ensure correct semantics, form participation, and browser autofill. The visible control is purely presentational.
+
+### Keyboard interactions
+
+| Key | Description |
+|-----|-------------|
+| `Space` | Toggles the checkbox between checked and unchecked. |
+| `Tab` | Moves focus to the checkbox. |
+| `Shift + Tab` | Moves focus away from the checkbox. |

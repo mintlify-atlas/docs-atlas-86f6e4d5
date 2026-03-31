@@ -1,0 +1,95 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Zag",
+  "projectDescription": "A framework-agnostic UI component library that implements common component patterns using finite state machines, with adapters for React, Vue, Solid, and Svelte.",
+  "theme": "willow",
+  "primaryColor": "#040404",
+  "lightColor": "#04c45c",
+  "darkColor": "#7cecb4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "faq"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/styling",
+              "guides/composition",
+              "guides/programmatic-control",
+              "guides/collection",
+              "guides/building-machines",
+              "guides/migration"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "components/accordion",
+              "components/checkbox",
+              "components/combobox",
+              "components/date-picker",
+              "components/dialog",
+              "components/file-upload",
+              "components/menu",
+              "components/number-input",
+              "components/pagination",
+              "components/popover",
+              "components/select",
+              "components/slider",
+              "components/tabs",
+              "components/tags-input",
+              "components/toast",
+              "components/tooltip",
+              "components/color-picker",
+              "components/carousel",
+              "components/tree-view",
+              "components/tour"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "utilities/async-list",
+              "utilities/focus-trap"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Framework-agnostic state machines for UI components (React, Vue, Solid, Svelte, Preact)",
+    "Built-in accessibility following WAI-ARIA authoring practices",
+    "Headless API — no styles, full control over appearance",
+    "50+ production-ready component machines (accordion, dialog, tooltip, date-picker, color-picker, etc.)",
+    "TypeScript-first with full type safety",
+    "Incremental adoption — each component is a separate npm package",
+    "Controlled and uncontrolled state management via the bindable pattern",
+    "Comprehensive E2E testing with Playwright across all frameworks"
+  ],
+  "publicApiSurface": [
+    "@zag-js/core — createMachine, Service, EventObject, Machine",
+    "@zag-js/react — useMachine, normalizeProps",
+    "@zag-js/vue — useMachine, normalizeProps",
+    "@zag-js/solid — useMachine, normalizeProps",
+    "@zag-js/svelte — useMachine, normalizeProps",
+    "@zag-js/preact — useMachine, normalizeProps",
+    "@zag-js/<component>.machine — machine factory",
+    "@zag-js/<component>.connect — connect(service, normalizeProps) → api",
+    "machine.props — normalize props with defaults",
+    "machine.context — bindable reactive state",
+    "machine.computed — derived values",
+    "machine.refs — non-reactive references",
+    "machine.watch — reactive watchers",
+    "machine.states — state definitions with transitions, actions, guards, effects"
+  ]
+}

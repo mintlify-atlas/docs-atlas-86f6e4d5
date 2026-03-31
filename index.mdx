@@ -1,97 +1,122 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Zag — UI State Machines"
+description: "Build accessible, framework-agnostic UI components powered by finite state machines. Works with React, Vue, Solid, Svelte, and Preact."
 ---
 
-## Setting up
+Zag is a headless component library that models UI interactions as **finite state machines**. Write your component logic once and use it across React, Vue, Solid, Svelte, and Preact — with full accessibility built in.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Get Started" icon="rocket" href="/introduction">
+    Learn what Zag is and why state machines make better UI components.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="package" href="/installation">
+    Install Zag and connect it to your framework in minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Components" icon="grid-2" href="/components/accordion">
+    Browse 50+ production-ready component machines.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Build Your Own" icon="wrench" href="/guides/building-machines">
+    Create custom state machine components for your design system.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Why Zag?
 
-Everything you need to create world-class documentation.
+<CardGroup cols={3}>
+  <Card title="Framework Agnostic" icon="arrows-repeat">
+    One codebase for React, Vue, Solid, Svelte, and Preact via lightweight adapters.
+  </Card>
+  <Card title="Accessible by Default" icon="universal-access">
+    Every component follows WAI-ARIA authoring practices — keyboard, focus, and ARIA handled automatically.
+  </Card>
+  <Card title="Headless" icon="wand-magic-sparkles">
+    Zero styles. Bring your own CSS, Tailwind, CSS Modules, or any styling solution.
+  </Card>
+  <Card title="State Machine Powered" icon="diagram-project">
+    Built on statecharts — predictable, testable, and easy to reason about.
+  </Card>
+  <Card title="TypeScript First" icon="code">
+    Fully typed APIs with schema-based type inference throughout.
+  </Card>
+  <Card title="Incremental Adoption" icon="layer-group">
+    Each component is a separate npm package — install only what you need.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Quick start
 
-## Need inspiration?
+<Steps>
+  <Step title="Install a component machine">
+    Install the machine for the component you want to use, plus the adapter for your framework.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    <CodeGroup>
+    ```bash npm
+    npm install @zag-js/tooltip @zag-js/react
+    ```
+    ```bash yarn
+    yarn add @zag-js/tooltip @zag-js/react
+    ```
+    ```bash pnpm
+    pnpm add @zag-js/tooltip @zag-js/react
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="Use the machine in your component">
+    Call `useMachine` to start the state machine, then `connect` to get prop getters for your elements.
+
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import * as tooltip from "@zag-js/tooltip"
+    import { useId } from "react"
+
+    export function Tooltip() {
+      const service = useMachine(tooltip.machine, { id: useId() })
+      const api = tooltip.connect(service, normalizeProps)
+
+      return (
+        <>
+          <button {...api.getTriggerProps()}>Hover me</button>
+          {api.open && (
+            <div {...api.getPositionerProps()}>
+              <div {...api.getContentProps()}>Tooltip content</div>
+            </div>
+          )}
+        </>
+      )
+    }
+    ```
+  </Step>
+  <Step title="Style with CSS">
+    Use `data-part` and `data-*` state attributes to style components using any CSS approach.
+
+    ```css
+    [data-part="content"] {
+      background: #111;
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    [data-part="trigger"][data-state="open"] {
+      outline: 2px solid currentColor;
+    }
+    ```
+  </Step>
+</Steps>
+
+## Explore components
+
+<CardGroup cols={2}>
+  <Card title="Form inputs" icon="input-text" href="/components/checkbox">
+    Checkbox, Switch, Radio Group, Number Input, Tags Input, Editable, Pin Input, Slider
+  </Card>
+  <Card title="Overlays" icon="layer-plus" href="/components/dialog">
+    Dialog, Popover, Tooltip, Hover Card, Menu, Combobox, Select
+  </Card>
+  <Card title="Navigation" icon="map" href="/components/tabs">
+    Tabs, Accordion, Pagination, Steps, Tree View, Navigation Menu
+  </Card>
+  <Card title="Date & Time" icon="calendar" href="/components/date-picker">
+    Date Picker, Timer, Carousel, Progress, Tour
+  </Card>
+</CardGroup>

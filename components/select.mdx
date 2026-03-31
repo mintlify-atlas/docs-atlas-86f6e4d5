@@ -1,0 +1,393 @@
+---
+title: "Select"
+description: "A select component for picking one or more values from a predefined list, with typeahead and keyboard navigation."
+---
+
+A select component lets you pick a value from predefined options. It supports single and multiple selection, typeahead, keyboard navigation, RTL, and form submission.
+
+**Features**
+
+- Single and multiple selection
+- Typeahead and full keyboard navigation
+- RTL support
+- Controlled open state, value, and highlighted item
+- Form submission and browser autofill via hidden `<select>`
+- Custom object formats via collection adapters
+- Virtualized lists via `scrollToIndexFn`
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @zag-js/select @zag-js/react
+```
+```bash yarn
+yarn add @zag-js/select @zag-js/react
+```
+```bash pnpm
+pnpm add @zag-js/select @zag-js/react
+```
+</CodeGroup>
+
+## Usage
+
+<Tabs>
+  <Tab title="React">
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import * as select from "@zag-js/select"
+    import { useId } from "react"
+
+    const countries = [
+      { label: "Nigeria", value: "ng" },
+      { label: "Ghana", value: "gh" },
+      { label: "Kenya", value: "ke" },
+    ]
+
+    const collection = select.collection({ items: countries })
+
+    export function Select() {
+      const service = useMachine(select.machine, {
+        id: useId(),
+        collection,
+      })
+      const api = select.connect(service, normalizeProps)
+
+      return (
+        <div {...api.getRootProps()}>
+          <label {...api.getLabelProps()}>Country</label>
+          <div {...api.getControlProps()}>
+            <button {...api.getTriggerProps()}>
+              <span {...api.getValueTextProps()}>
+                {api.empty ? "Select a country" : api.valueAsString}
+              </span>
+            </button>
+          </div>
+          <div {...api.getPositionerProps()}>
+            <ul {...api.getContentProps()}>
+              {countries.map((item) => (
+                <li key={item.value} {...api.getItemProps({ item })}>
+                  <span {...api.getItemTextProps({ item })}>{item.label}</span>
+                  <span {...api.getItemIndicatorProps({ item })}>✓</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <select {...api.getHiddenSelectProps()} />
+        </div>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup>
+    import { useMachine, normalizeProps } from "@zag-js/vue"
+    import * as select from "@zag-js/select"
+    import { useId, computed } from "vue"
+
+    const countries = [
+      { label: "Nigeria", value: "ng" },
+      { label: "Ghana", value: "gh" },
+      { label: "Kenya", value: "ke" },
+    ]
+    const collection = select.collection({ items: countries })
+
+    const service = useMachine(select.machine, {
+      id: useId(),
+      collection,
+    })
+    const api = computed(() => select.connect(service, normalizeProps))
+    </script>
+
+    <template>
+      <div v-bind="api.getRootProps()">
+        <label v-bind="api.getLabelProps()">Country</label>
+        <div v-bind="api.getControlProps()">
+          <button v-bind="api.getTriggerProps()">
+            <span v-bind="api.getValueTextProps()">
+              {{ api.empty ? "Select a country" : api.valueAsString }}
+            </span>
+          </button>
+        </div>
+        <div v-bind="api.getPositionerProps()">
+          <ul v-bind="api.getContentProps()">
+            <li
+              v-for="item in countries"
+              :key="item.value"
+              v-bind="api.getItemProps({ item })"
+            >
+              <span v-bind="api.getItemTextProps({ item })">{{ item.label }}</span>
+              <span v-bind="api.getItemIndicatorProps({ item })">✓</span>
+            </li>
+          </ul>
+        </div>
+        <select v-bind="api.getHiddenSelectProps()" />
+      </div>
+    </template>
+    ```
+  </Tab>
+</Tabs>
+
+### Setting the initial value
+
+Pass `defaultValue` as an array of string values. Even for single selection, use an array.
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  defaultValue: ["ng"],
+})
+```
+
+### Multiple selection
+
+Set `multiple: true` to allow selecting more than one item.
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  multiple: true,
+})
+```
+
+### Controlled value
+
+Use `value` and `onValueChange` for controlled selection state.
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  value,
+  onValueChange(details) {
+    // details => { value: string[], items: Item[] }
+    setValue(details.value)
+  },
+})
+```
+
+### Custom object format
+
+Pass `itemToString`, `itemToValue`, and `itemToDisabled` to the collection function when your items don't have `label`/`value` properties.
+
+```tsx
+const collection = select.collection({
+  items: [
+    { id: 1, fruit: "Banana", available: true },
+    { id: 2, fruit: "Apple", available: false },
+  ],
+  itemToString: (item) => item.fruit,
+  itemToValue: (item) => String(item.id),
+  itemToDisabled: (item) => !item.available,
+})
+```
+
+### Grouping items
+
+Use `groupBy` on the collection and `collection.group()` when rendering.
+
+```tsx
+const collection = select.collection({
+  items,
+  itemToValue: (item) => item.value,
+  itemToString: (item) => item.label,
+  groupBy: (item) => item.category,
+})
+
+// Rendering grouped items
+collection.group().map(([group, items]) => (
+  <div key={group}>
+    <div {...api.getItemGroupProps({ id: group })}>{group}</div>
+    {items.map((item) => (
+      <div key={item.value} {...api.getItemProps({ item })}>
+        <span {...api.getItemTextProps({ item })}>{item.label}</span>
+        <span {...api.getItemIndicatorProps({ item })}>✓</span>
+      </div>
+    ))}
+  </div>
+))
+```
+
+### Usage within a form
+
+Set `name` and render the hidden select to support form submission and browser autofill.
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  name: "country",
+  autoComplete: "country",
+})
+
+// In JSX
+<select {...api.getHiddenSelectProps()} />
+```
+
+### Controlling open state
+
+Use `open`/`onOpenChange` for controlled open state, or `defaultOpen` for initial state.
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  open,
+  onOpenChange(details) {
+    setOpen(details.open)
+  },
+})
+```
+
+### Allowing deselection
+
+Set `deselectable` to allow clicking the selected item to clear the value (single selection only).
+
+```tsx
+const service = useMachine(select.machine, {
+  id: useId(),
+  collection,
+  deselectable: true,
+})
+```
+
+## API reference
+
+<ParamField path="collection" type="ListCollection" required>
+  The item collection created with `select.collection(...)`. Required.
+</ParamField>
+
+<ParamField path="defaultValue" type="string[]">
+  The initial selected values (uncontrolled).
+</ParamField>
+
+<ParamField path="value" type="string[]">
+  The controlled selected values. Use with `onValueChange`.
+</ParamField>
+
+<ParamField path="multiple" type="boolean">
+  Whether to allow multiple items to be selected.
+</ParamField>
+
+<ParamField path="deselectable" type="boolean">
+  Whether clicking the selected item clears the value (single selection only).
+</ParamField>
+
+<ParamField path="closeOnSelect" type="boolean">
+  Whether the dropdown closes when an item is selected. Defaults to `true`.
+</ParamField>
+
+<ParamField path="loopFocus" type="boolean">
+  Whether keyboard navigation wraps from the last to first item. Defaults to `false`.
+</ParamField>
+
+<ParamField path="open" type="boolean">
+  The controlled open state of the dropdown.
+</ParamField>
+
+<ParamField path="defaultOpen" type="boolean">
+  The initial open state (uncontrolled).
+</ParamField>
+
+<ParamField path="highlightedValue" type="string | null">
+  The controlled highlighted item value.
+</ParamField>
+
+<ParamField path="disabled" type="boolean">
+  Whether the select is disabled.
+</ParamField>
+
+<ParamField path="invalid" type="boolean">
+  Whether the select is in an invalid state.
+</ParamField>
+
+<ParamField path="readOnly" type="boolean">
+  Whether the select is read-only.
+</ParamField>
+
+<ParamField path="name" type="string">
+  The name attribute for form submission.
+</ParamField>
+
+<ParamField path="autoComplete" type="string">
+  The `autocomplete` attribute on the hidden select for browser autofill.
+</ParamField>
+
+<ParamField path="positioning" type="PositioningOptions">
+  Positioning options for the dropdown (placement, offset, etc.).
+</ParamField>
+
+<ParamField path="scrollToIndexFn" type="(details: ScrollToIndexDetails) => void">
+  A function to scroll to a specific index. Use with virtualization libraries.
+</ParamField>
+
+<ParamField path="onValueChange" type="(details: { value: string[], items: Item[] }) => void">
+  Callback fired when the selection changes.
+</ParamField>
+
+<ParamField path="onHighlightChange" type="(details: HighlightChangeDetails) => void">
+  Callback fired when the highlighted item changes.
+</ParamField>
+
+<ParamField path="onOpenChange" type="(details: { open: boolean, value: string[] }) => void">
+  Callback fired when the dropdown opens or closes.
+</ParamField>
+
+## Styling
+
+Each part has a `data-part` attribute for CSS targeting.
+
+### Open and closed state
+
+```css
+[data-part="trigger"][data-state="open"] { /* trigger when open */ }
+[data-part="trigger"][data-state="closed"] { /* trigger when closed */ }
+[data-part="content"][data-state="open"] { /* content when open */ }
+[data-part="content"][data-state="closed"] { /* content when closed */ }
+```
+
+### Selected and highlighted items
+
+```css
+[data-part="item"][data-state="checked"] { /* selected item */ }
+[data-part="item"][data-state="unchecked"] { /* unselected item */ }
+[data-part="item"][data-highlighted] { /* keyboard/pointer highlighted item */ }
+```
+
+### Disabled and invalid states
+
+```css
+[data-part="trigger"][data-disabled] { /* disabled trigger */ }
+[data-part="label"][data-disabled] { /* disabled label */ }
+[data-part="item"][data-disabled] { /* disabled item */ }
+
+[data-part="trigger"][data-invalid] { /* invalid trigger */ }
+[data-part="label"][data-invalid] { /* invalid label */ }
+```
+
+### Empty (placeholder) state
+
+```css
+[data-part="trigger"][data-placeholder-shown] {
+  /* styles when no value is selected */
+}
+```
+
+## Accessibility
+
+Adheres to the [ListBox WAI-ARIA design pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox).
+
+## Keyboard interactions
+
+| Key | Description |
+|-----|-------------|
+| `Space` / `Enter` | Opens the dropdown or selects the highlighted item |
+| `ArrowDown` | Highlights the next item; opens dropdown if closed |
+| `ArrowUp` | Highlights the previous item; opens dropdown if closed |
+| `Home` | Highlights the first item |
+| `End` | Highlights the last item |
+| `Escape` | Closes the dropdown without changing selection |
+| `A–Z`, `a–z` | Typeahead to jump to matching item |

@@ -1,0 +1,282 @@
+---
+title: "Focus Trap"
+description: "A utility for trapping keyboard focus within a DOM element, preventing users from tabbing outside a specific region."
+---
+
+The focus trap utility confines keyboard focus to a container element. It is commonly used in modals, dialogs,
+drawers, and other overlay patterns where focus must not escape to the rest of the page while the overlay is open.
+
+**Features**
+
+- Handles edge cases such as hidden or dynamically added elements
+- Works with shadow DOM via the `getShadowRoot` option
+- Supports nested focus traps — pauses the outer trap while an inner one is active
+- Follows ARIA-controlled elements (e.g., portalled menus opened from within the trap)
+- Automatically restores focus to the previously focused element on deactivation
+
+## Installation
+
+<CodeGroup>
+
+```bash npm
+npm install @zag-js/focus-trap
+```
+
+```bash yarn
+yarn add @zag-js/focus-trap
+```
+
+```bash pnpm
+pnpm add @zag-js/focus-trap
+```
+
+</CodeGroup>
+
+## Usage
+
+### `trapFocus`
+
+The `trapFocus` function is the primary entry point. Pass an element (or a getter function that returns one), and
+it returns a `destroy` function to release the trap.
+
+```ts
+import { trapFocus } from "@zag-js/focus-trap"
+
+const destroy = trapFocus(document.getElementById("modal"))
+
+// Later, release the trap and restore focus
+destroy()
+```
+
+You can also pass a getter function, which is useful when the element may not yet exist in the DOM at call time.
+
+```ts
+const destroy = trapFocus(() => document.getElementById("modal"))
+```
+
+### Default behavior
+
+By default, `trapFocus` is configured with sensible defaults:
+
+| Option                   | Default value |
+| ------------------------ | ------------- |
+| `escapeDeactivates`      | `false`       |
+| `allowOutsideClick`      | `true`        |
+| `preventScroll`          | `true`        |
+| `returnFocusOnDeactivate`| `true`        |
+| `delayInitialFocus`      | `false`       |
+
+Override any of these by passing an options object as the second argument.
+
+```ts
+const destroy = trapFocus(element, {
+  initialFocus: "#first-input",
+  returnFocusOnDeactivate: true,
+  escapeDeactivates: true,
+})
+```
+
+### Multiple containers
+
+Pass an array of elements to trap focus across multiple container nodes simultaneously.
+
+```ts
+const destroy = trapFocus([containerA, containerB])
+```
+
+### Using the `FocusTrap` class directly
+
+For advanced use cases — such as pausing and resuming a trap independently — use the `FocusTrap` class.
+
+```ts
+import { FocusTrap } from "@zag-js/focus-trap"
+
+const trap = new FocusTrap(element, {
+  returnFocusOnDeactivate: true,
+  escapeDeactivates: false,
+})
+
+trap.activate()
+
+// Temporarily suspend trapping (e.g., while a nested trap is open)
+trap.pause()
+trap.unpause()
+
+// Fully deactivate and return focus
+trap.deactivate()
+```
+
+### Shadow DOM support
+
+Enable shadow DOM traversal with the `getShadowRoot` option.
+
+```ts
+// Enable for all open shadow roots
+const destroy = trapFocus(element, {
+  getShadowRoot: true,
+})
+
+// Custom function for closed shadow roots
+const destroy = trapFocus(element, {
+  getShadowRoot: (node) => {
+    if (node === myCustomElement) return myCustomElement.shadowRoot
+    return node.shadowRoot
+  },
+})
+```
+
+### Animated containers
+
+When trapping focus in an element that fades in, use `checkCanFocusTrap` to delay activation until the element
+is ready to receive focus.
+
+```ts
+const destroy = trapFocus(element, {
+  checkCanFocusTrap: (containers) =>
+    new Promise((resolve) => {
+      // Resolve once the container animation ends
+      containers[0].addEventListener("animationend", resolve, { once: true })
+    }),
+})
+```
+
+Similarly, use `checkCanReturnFocus` to delay returning focus to the trigger element when it fades back in.
+
+## API reference
+
+### `trapFocus`
+
+```ts
+function trapFocus(
+  el: HTMLElement | null | (() => HTMLElement | null) | Array<HTMLElement | null | (() => HTMLElement | null)>,
+  options?: TrapFocusOptions,
+): () => void
+```
+
+Creates and immediately activates a focus trap on the given element(s).
+
+**Returns** a `destroy` function that deactivates the trap and restores focus.
+
+### `FocusTrap` class
+
+```ts
+class FocusTrap {
+  constructor(elements: HTMLElement | HTMLElement[], options: FocusTrapOptions)
+
+  get active(): boolean
+  get paused(): boolean
+
+  activate(options?: ActivateOptions): this
+  deactivate(options?: DeactivateOptions): this
+  pause(options?: PauseOptions): this
+  unpause(options?: UnpauseOptions): this
+  updateContainerElements(elements: HTMLElement | HTMLElement[]): this
+}
+```
+
+### `FocusTrapOptions`
+
+<ParamField path="initialFocus" type="FocusTarget | false | undefined">
+  The element to focus when the trap activates. Accepts an `HTMLElement`, a CSS selector string, a getter function,
+  or `false` to skip initial focus entirely.
+</ParamField>
+
+<ParamField path="fallbackFocus" type="FocusTarget">
+  An element to focus programmatically if no tabbable element is found in the trap. Ensure the element has a
+  negative `tabindex` so it can receive programmatic focus.
+</ParamField>
+
+<ParamField path="returnFocusOnDeactivate" type="boolean" default="true">
+  When `true`, focus returns to the element that was focused before the trap was activated.
+</ParamField>
+
+<ParamField path="setReturnFocus" type="HTMLElement | string | ((nodeFocusedBefore: HTMLElement | SVGElement) => HTMLElement | string | false)">
+  Override which element receives focus on deactivation instead of the default previously focused element.
+</ParamField>
+
+<ParamField path="escapeDeactivates" type="boolean | (event: KeyboardEvent) => boolean" default="true">
+  When `true`, pressing `Escape` deactivates the trap. Pass a function for conditional logic.
+</ParamField>
+
+<ParamField path="clickOutsideDeactivates" type="boolean | (event: MouseEvent | TouchEvent) => boolean" default="false">
+  When `true`, clicking outside the trap deactivates it and allows the click to pass through.
+</ParamField>
+
+<ParamField path="allowOutsideClick" type="boolean | (event: MouseEvent | TouchEvent) => boolean" default="false">
+  When `true`, clicks outside the trap are not prevented, even when `clickOutsideDeactivates` is `false`.
+</ParamField>
+
+<ParamField path="preventScroll" type="boolean" default="false">
+  When `true`, the page will not scroll when focusing the initial element.
+</ParamField>
+
+<ParamField path="delayInitialFocus" type="boolean" default="true">
+  When `true`, the initial focus is applied in a `setTimeout` to avoid capturing the event that triggered trap activation.
+</ParamField>
+
+<ParamField path="document" type="Document">
+  The document to use. Useful in `<iframe>` contexts. Defaults to `window.document`.
+</ParamField>
+
+<ParamField path="isKeyForward" type="(event: KeyboardEvent) => boolean">
+  Determines if the given keyboard event moves focus forward. Defaults to `Tab`.
+</ParamField>
+
+<ParamField path="isKeyBackward" type="(event: KeyboardEvent) => boolean">
+  Determines if the given keyboard event moves focus backward. Defaults to `Shift+Tab`.
+</ParamField>
+
+<ParamField path="trapStack" type="FocusTrap[]">
+  An external array for managing multiple nested traps. Defaults to a shared internal stack.
+</ParamField>
+
+<ParamField path="followControlledElements" type="boolean" default="true">
+  When `true`, elements controlled via `aria-controls` with `aria-expanded="true"` (such as portalled menus)
+  are included in the trap's tabbable scope.
+</ParamField>
+
+<ParamField path="getShadowRoot" type="boolean | (node: HTMLElement | SVGElement) => ShadowRoot | boolean | undefined">
+  Enables shadow DOM traversal. Pass `true` for open shadow roots or a function for closed shadow roots.
+</ParamField>
+
+<ParamField path="checkCanFocusTrap" type="(containers: Array<HTMLElement | SVGElement>) => Promise<void>">
+  Called during activation. Return a promise that resolves when it is safe to focus the trap container.
+  Useful for animated elements.
+</ParamField>
+
+<ParamField path="checkCanReturnFocus" type="(trigger: HTMLElement | SVGElement) => Promise<void>">
+  Called during deactivation when returning focus. Return a promise that resolves when the trigger element
+  is ready to receive focus.
+</ParamField>
+
+<ParamField path="onActivate" type="() => void">
+  Called before focus is sent to the initial element on activation.
+</ParamField>
+
+<ParamField path="onPostActivate" type="() => void">
+  Called after focus has been sent to the initial element on activation.
+</ParamField>
+
+<ParamField path="onDeactivate" type="() => void">
+  Called before the trap is deactivated.
+</ParamField>
+
+<ParamField path="onPostDeactivate" type="() => void">
+  Called after the trap is fully deactivated and focus has been restored.
+</ParamField>
+
+<ParamField path="onPause" type="() => void">
+  Called immediately after the trap's state is set to paused.
+</ParamField>
+
+<ParamField path="onPostPause" type="() => void">
+  Called after the trap has finished pausing and is no longer managing focus.
+</ParamField>
+
+<ParamField path="onUnpause" type="() => void">
+  Called immediately after the trap's state is set back to active.
+</ParamField>
+
+<ParamField path="onPostUnpause" type="() => void">
+  Called after the trap has fully resumed managing focus.
+</ParamField>

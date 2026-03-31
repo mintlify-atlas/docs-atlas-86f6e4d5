@@ -1,0 +1,458 @@
+---
+title: "Combobox"
+description: "An input with a listbox popup that lets users filter and select a value from a collection."
+---
+
+A combobox combines a text input with a popup listbox, allowing users to either type to filter options or navigate with the keyboard. It follows the [WAI-ARIA Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+
+**Features**
+
+- Supports single and multiple selection
+- Supports disabled options
+- Supports custom user input values
+- Mouse, touch, and keyboard interactions
+- Opens listbox with arrow keys, auto-focusing the first or last item
+- Controlled and uncontrolled modes
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @zag-js/combobox @zag-js/react
+```
+```bash yarn
+yarn add @zag-js/combobox @zag-js/react
+```
+```bash pnpm
+pnpm add @zag-js/combobox @zag-js/react
+```
+</CodeGroup>
+
+## Usage
+
+Import the combobox package and create a collection:
+
+```tsx
+import * as combobox from "@zag-js/combobox"
+import { useMachine, normalizeProps } from "@zag-js/react"
+import { useId } from "react"
+```
+
+The combobox package exports three key functions:
+
+- `machine` — Behavior logic.
+- `connect` — Maps behavior to JSX props and event handlers.
+- `collection` — Creates a list collection from an array of items.
+
+<Tabs>
+  <Tab title="React">
+    ```tsx
+    import * as combobox from "@zag-js/combobox"
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import { useId, useState, useMemo } from "react"
+
+    const data = [
+      { label: "Nigeria", value: "ng" },
+      { label: "Ghana", value: "gh" },
+      { label: "Kenya", value: "ke" },
+      { label: "South Africa", value: "za" },
+    ]
+
+    export function Combobox() {
+      const [inputValue, setInputValue] = useState("")
+
+      const items = useMemo(
+        () => data.filter((item) => item.label.toLowerCase().includes(inputValue.toLowerCase())),
+        [inputValue],
+      )
+
+      const collection = useMemo(
+        () => combobox.collection({ items }),
+        [items],
+      )
+
+      const service = useMachine(combobox.machine, {
+        id: useId(),
+        collection,
+        onInputValueChange({ inputValue }) {
+          setInputValue(inputValue)
+        },
+      })
+
+      const api = combobox.connect(service, normalizeProps)
+
+      return (
+        <div {...api.getRootProps()}>
+          <label {...api.getLabelProps()}>Country</label>
+          <div {...api.getControlProps()}>
+            <input {...api.getInputProps()} />
+            <button {...api.getTriggerProps()}>▼</button>
+          </div>
+          <div {...api.getPositionerProps()}>
+            <ul {...api.getContentProps()}>
+              {items.map((item) => (
+                <li key={item.value} {...api.getItemProps({ item })}>
+                  {item.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup>
+    import * as combobox from "@zag-js/combobox"
+    import { useMachine, normalizeProps } from "@zag-js/vue"
+    import { useId, computed, ref } from "vue"
+
+    const data = [
+      { label: "Nigeria", value: "ng" },
+      { label: "Ghana", value: "gh" },
+      { label: "Kenya", value: "ke" },
+    ]
+
+    const inputValue = ref("")
+
+    const items = computed(() =>
+      data.filter((item) => item.label.toLowerCase().includes(inputValue.value.toLowerCase()))
+    )
+
+    const collection = computed(() => combobox.collection({ items: items.value }))
+
+    const service = useMachine(combobox.machine, {
+      id: useId(),
+      get collection() { return collection.value },
+      onInputValueChange({ inputValue: v }) {
+        inputValue.value = v
+      },
+    })
+
+    const api = computed(() => combobox.connect(service, normalizeProps))
+    </script>
+
+    <template>
+      <div v-bind="api.getRootProps()">
+        <label v-bind="api.getLabelProps()">Country</label>
+        <div v-bind="api.getControlProps()">
+          <input v-bind="api.getInputProps()" />
+          <button v-bind="api.getTriggerProps()">▼</button>
+        </div>
+        <div v-bind="api.getPositionerProps()">
+          <ul v-bind="api.getContentProps()">
+            <li
+              v-for="item in items"
+              :key="item.value"
+              v-bind="api.getItemProps({ item })"
+            >
+              {{ item.label }}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </template>
+    ```
+  </Tab>
+</Tabs>
+
+### Setting the initial value
+
+Set `defaultValue` to define the initial selected value.
+
+```tsx
+const service = useMachine(combobox.machine, {
+  id: useId(),
+  collection,
+  defaultValue: ["ng"],
+})
+```
+
+### Controlled combobox
+
+Use `value` and `onValueChange` to control the selected value programmatically.
+
+```tsx
+const [value, setValue] = useState(["ng"])
+
+const service = useMachine(combobox.machine, {
+  id: useId(),
+  collection,
+  value,
+  onValueChange(details) {
+    // details => { value: string[], items: CollectionItem[] }
+    setValue(details.value)
+  },
+})
+```
+
+### Selecting multiple values
+
+Set `multiple` to `true` to allow selecting multiple values.
+
+```tsx
+const service = useMachine(combobox.machine, {
+  id: useId(),
+  collection,
+  multiple: true,
+})
+```
+
+<Note>
+  When `multiple` is `true`, `selectionBehavior` is automatically set to `"clear"`. Render selected items outside the combobox for the best UX.
+</Note>
+
+### Using a custom object format
+
+Pass `itemToString`, `itemToValue`, and optionally `itemToDisabled` to use a non-standard object shape.
+
+```tsx
+const collection = combobox.collection({
+  items: [
+    { id: 1, fruit: "Banana", available: true, quantity: 10 },
+    { id: 2, fruit: "Apple", available: false, quantity: 5 },
+  ],
+  itemToString(item) {
+    return item.fruit
+  },
+  itemToValue(item) {
+    return String(item.id)
+  },
+  itemToDisabled(item) {
+    return !item.available || item.quantity === 0
+  },
+})
+```
+
+### Allowing custom values
+
+Set `allowCustomValue` to `true` to let users type a value not in the collection.
+
+```tsx
+const service = useMachine(combobox.machine, {
+  allowCustomValue: true,
+})
+```
+
+### Controlling open state
+
+Use `open` and `onOpenChange` for controlled popup state, or `defaultOpen` for uncontrolled initial state.
+
+```tsx
+const service = useMachine(combobox.machine, {
+  id: useId(),
+  collection,
+  open,
+  onOpenChange(details) {
+    // details => { open: boolean; reason?: string; value: string[] }
+    setOpen(details.open)
+  },
+})
+```
+
+### Configuring popup trigger behavior
+
+```tsx
+const service = useMachine(combobox.machine, {
+  openOnClick: true,       // open when input is clicked
+  openOnChange: false,     // do not open on input changes
+  openOnKeyPress: false,   // do not open on arrow key press
+  inputBehavior: "autohighlight", // highlight first item as user types
+})
+```
+
+### Positioning the popup
+
+```tsx
+const service = useMachine(combobox.machine, {
+  positioning: { placement: "bottom-start" },
+})
+```
+
+### Usage within forms
+
+Set `name` to include the selected value in form data.
+
+```tsx
+const service = useMachine(combobox.machine, {
+  name: "countries",
+  form: "checkout-form", // optional: associate with a specific form
+})
+```
+
+## API Reference
+
+<ParamField path="collection" type="ListCollection<T>" required>
+  The collection of items to display in the listbox.
+</ParamField>
+
+<ParamField path="value" type="string[]">
+  The controlled selected value(s).
+</ParamField>
+
+<ParamField path="defaultValue" type="string[]" default="[]">
+  The initial selected value(s) when rendered.
+</ParamField>
+
+<ParamField path="inputValue" type="string">
+  The controlled value of the combobox input.
+</ParamField>
+
+<ParamField path="defaultInputValue" type="string" default='""'>
+  The initial value of the combobox input when rendered.
+</ParamField>
+
+<ParamField path="multiple" type="boolean">
+  Whether to allow multiple selection.
+</ParamField>
+
+<ParamField path="disabled" type="boolean">
+  Whether the combobox is disabled.
+</ParamField>
+
+<ParamField path="readOnly" type="boolean">
+  Whether the combobox is read-only.
+</ParamField>
+
+<ParamField path="invalid" type="boolean">
+  Whether the combobox is in an invalid state.
+</ParamField>
+
+<ParamField path="required" type="boolean">
+  Whether the combobox is required.
+</ParamField>
+
+<ParamField path="placeholder" type="string">
+  Placeholder text for the input.
+</ParamField>
+
+<ParamField path="allowCustomValue" type="boolean">
+  Whether users can type a value not present in the collection.
+</ParamField>
+
+<ParamField path="closeOnSelect" type="boolean">
+  Whether to close the popup when an item is selected. Defaults to `true` for single-select, `false` for multi-select.
+</ParamField>
+
+<ParamField path="selectionBehavior" type='"replace" | "clear" | "preserve"' default='"replace"'>
+  What happens to the input value after selecting an item.
+</ParamField>
+
+<ParamField path="inputBehavior" type='"none" | "autohighlight" | "autocomplete"' default='"none"'>
+  Auto-completion behavior while typing.
+</ParamField>
+
+<ParamField path="positioning" type="PositioningOptions">
+  Options for dynamically positioning the popup.
+</ParamField>
+
+<ParamField path="onValueChange" type="(details: { value: string[], items: CollectionItem[] }) => void">
+  Callback invoked when the selected value changes.
+</ParamField>
+
+<ParamField path="onInputValueChange" type="(details: { inputValue: string }) => void">
+  Callback invoked when the input value changes.
+</ParamField>
+
+<ParamField path="onHighlightChange" type="(details: { highlightedValue: string | null }) => void">
+  Callback invoked when the highlighted item changes.
+</ParamField>
+
+<ParamField path="onOpenChange" type="(details: { open: boolean }) => void">
+  Callback invoked when the popup opens or closes.
+</ParamField>
+
+## Styling
+
+Each combobox part includes a `data-part` attribute you can target in CSS.
+
+### Parts
+
+| Part | Description |
+|------|-------------|
+| `root` | Outermost wrapper |
+| `label` | The label element |
+| `control` | Wraps the input and trigger button |
+| `input` | The text input |
+| `trigger` | The dropdown toggle button |
+| `clear-trigger` | Button to clear the selection |
+| `positioner` | Positions the popup |
+| `content` | The popup listbox |
+| `item` | An individual list item |
+| `item-text` | The text inside a list item |
+| `item-indicator` | Selected indicator inside a list item |
+
+### Open and closed state
+
+```css
+[data-part="control"][data-state="open"] {
+  /* styles for the open control */
+}
+
+[data-part="content"][data-state="closed"] {
+  /* styles for the closed content */
+}
+```
+
+### Focused state
+
+```css
+[data-part="control"][data-focus] {
+  /* styles for control focus state */
+}
+
+[data-part="label"][data-focus] {
+  /* styles for label focus state */
+}
+```
+
+### Disabled state
+
+```css
+[data-part="label"][data-disabled] { }
+[data-part="control"][data-disabled] { }
+[data-part="trigger"][data-disabled] { }
+[data-part="item"][data-disabled] { }
+```
+
+### Invalid state
+
+```css
+[data-part="root"][data-invalid] { }
+[data-part="input"][data-invalid] { }
+```
+
+### Selected and highlighted items
+
+```css
+[data-part="item"][data-state="checked"] {
+  /* styles for the selected item */
+}
+
+[data-part="item"][data-highlighted] {
+  /* styles for the highlighted item */
+}
+```
+
+## Accessibility
+
+Adheres to the [Combobox WAI-ARIA design pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+
+- The input has `role="combobox"` with `aria-expanded`, `aria-autocomplete`, and `aria-controls`.
+- The listbox has `role="listbox"` and each option has `role="option"`.
+- Focus management uses `aria-activedescendant` to indicate the highlighted option.
+
+### Keyboard interactions
+
+| Key | Description |
+|-----|-------------|
+| `ArrowDown` | Opens the popup and moves highlight to the next item. |
+| `ArrowUp` | Opens the popup and moves highlight to the previous item. |
+| `Enter` | Selects the highlighted item and closes the popup. |
+| `Escape` | Closes the popup and clears the input (if `allowCustomValue` is false). |
+| `Home` | Moves highlight to the first item. |
+| `End` | Moves highlight to the last item. |
+| `Alt + ArrowDown` | Opens the popup without moving highlight. |
+| `Alt + ArrowUp` | Closes the popup if open. |

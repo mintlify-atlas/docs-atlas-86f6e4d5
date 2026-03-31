@@ -1,0 +1,292 @@
+---
+title: "Popover"
+description: "A non-modal floating dialog that displays contextual content anchored to a trigger element."
+---
+
+A popover is a non-modal dialog that floats around a trigger. It is used to display contextual information to the user and should be paired with a clickable trigger element.
+
+**Features**
+
+- Focus is managed and can be customized
+- Supports both modal and non-modal modes
+- Correct DOM order is maintained after tabbing out of the popover, whether portalled or not
+- Supports arrow positioning and dynamic placement via floating-ui
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @zag-js/popover @zag-js/react
+```
+```bash yarn
+yarn add @zag-js/popover @zag-js/react
+```
+```bash pnpm
+pnpm add @zag-js/popover @zag-js/react
+```
+</CodeGroup>
+
+## Usage
+
+<Tabs>
+  <Tab title="React">
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import * as popover from "@zag-js/popover"
+    import { useId } from "react"
+
+    export function Popover() {
+      const service = useMachine(popover.machine, { id: useId() })
+      const api = popover.connect(service, normalizeProps)
+
+      return (
+        <>
+          <button {...api.getTriggerProps()}>Open popover</button>
+          <div {...api.getPositionerProps()}>
+            <div {...api.getContentProps()}>
+              <div {...api.getArrowProps()}>
+                <div {...api.getArrowTipProps()} />
+              </div>
+              <p {...api.getTitleProps()}>Popover title</p>
+              <p {...api.getDescriptionProps()}>Popover content goes here.</p>
+              <button {...api.getCloseTriggerProps()}>Close</button>
+            </div>
+          </div>
+        </>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup>
+    import { useMachine, normalizeProps } from "@zag-js/vue"
+    import * as popover from "@zag-js/popover"
+    import { useId, computed } from "vue"
+
+    const service = useMachine(popover.machine, { id: useId() })
+    const api = computed(() => popover.connect(service, normalizeProps))
+    </script>
+
+    <template>
+      <button v-bind="api.getTriggerProps()">Open popover</button>
+      <div v-bind="api.getPositionerProps()">
+        <div v-bind="api.getContentProps()">
+          <div v-bind="api.getArrowProps()">
+            <div v-bind="api.getArrowTipProps()" />
+          </div>
+          <p v-bind="api.getTitleProps()">Popover title</p>
+          <p v-bind="api.getDescriptionProps()">Popover content.</p>
+          <button v-bind="api.getCloseTriggerProps()">Close</button>
+        </div>
+      </div>
+    </template>
+    ```
+  </Tab>
+  <Tab title="Solid">
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/solid"
+    import * as popover from "@zag-js/popover"
+    import { createMemo, createUniqueId } from "solid-js"
+
+    export function Popover() {
+      const service = useMachine(popover.machine, { id: createUniqueId() })
+      const api = createMemo(() => popover.connect(service, normalizeProps))
+
+      return (
+        <>
+          <button {...api().getTriggerProps()}>Open popover</button>
+          <div {...api().getPositionerProps()}>
+            <div {...api().getContentProps()}>
+              <p {...api().getTitleProps()}>Title</p>
+              <button {...api().getCloseTriggerProps()}>Close</button>
+            </div>
+          </div>
+        </>
+      )
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Rendering in a portal
+
+By default the popover is rendered in the same DOM hierarchy as the trigger. To render it in a portal, pass `portalled: true` and wrap the positioner in your framework's portal component.
+
+```tsx
+const service = useMachine(popover.machine, {
+  id: useId(),
+  portalled: true,
+})
+```
+
+### Managing focus
+
+When the popover opens, focus moves to the first focusable element. Customize this with `initialFocusEl`.
+
+```tsx
+const inputRef = useRef(null)
+
+const service = useMachine(popover.machine, {
+  id: useId(),
+  initialFocusEl: () => inputRef.current,
+})
+```
+
+To disable automatic focus on open, set `autoFocus: false`.
+
+```tsx
+const service = useMachine(popover.machine, {
+  id: useId(),
+  autoFocus: false,
+})
+```
+
+### Modal mode
+
+In modal mode the popover traps focus, blocks body scroll, disables pointer interactions outside, and hides background content from screen readers.
+
+```tsx
+const service = useMachine(popover.machine, {
+  id: useId(),
+  modal: true,
+})
+```
+
+<Note>Modal mode sets `portalled: true` automatically. Wrap the positioner in a portal component.</Note>
+
+### Close behavior
+
+The popover closes on blur and when `Escape` is pressed. Disable either behavior individually.
+
+```tsx
+// Keep open when clicking outside
+const service = useMachine(popover.machine, {
+  id: useId(),
+  closeOnInteractOutside: false,
+})
+
+// Keep open on Escape key
+const service = useMachine(popover.machine, {
+  id: useId(),
+  closeOnEscape: false,
+})
+```
+
+### Controlled open state
+
+Use `open` and `onOpenChange` to control visibility externally.
+
+```tsx
+const service = useMachine(popover.machine, {
+  id: useId(),
+  open,
+  onOpenChange(details) {
+    setOpen(details.open)
+  },
+})
+```
+
+### Changing placement
+
+Set `positioning.placement` to position the popover relative to the trigger.
+
+```tsx
+const service = useMachine(popover.machine, {
+  id: useId(),
+  positioning: {
+    placement: "top-start",
+  },
+})
+```
+
+Supported placements: `"top"`, `"top-start"`, `"top-end"`, `"bottom"`, `"bottom-start"`, `"bottom-end"`, `"left"`, `"left-start"`, `"left-end"`, `"right"`, `"right-start"`, `"right-end"`.
+
+## API reference
+
+<ParamField path="open" type="boolean">
+  The controlled open state of the popover.
+</ParamField>
+
+<ParamField path="defaultOpen" type="boolean">
+  The initial open state when rendered (uncontrolled).
+</ParamField>
+
+<ParamField path="modal" type="boolean">
+  Whether the popover should be modal. Traps focus and blocks interaction outside.
+</ParamField>
+
+<ParamField path="portalled" type="boolean">
+  Whether to render the content in a portal. Defaults to `true` when `modal` is `true`.
+</ParamField>
+
+<ParamField path="autoFocus" type="boolean">
+  Whether to move focus into the popover when it opens. Defaults to `true`.
+</ParamField>
+
+<ParamField path="initialFocusEl" type="() => HTMLElement | null">
+  A function that returns the element to focus when the popover opens.
+</ParamField>
+
+<ParamField path="closeOnInteractOutside" type="boolean">
+  Whether to close the popover when clicking or focusing outside. Defaults to `true`.
+</ParamField>
+
+<ParamField path="closeOnEscape" type="boolean">
+  Whether to close the popover when the Escape key is pressed. Defaults to `true`.
+</ParamField>
+
+<ParamField path="positioning" type="PositioningOptions">
+  Options for the floating-ui positioner. Supports `placement`, `offset`, `flip`, `shift`, and more.
+</ParamField>
+
+<ParamField path="onOpenChange" type="(details: { open: boolean }) => void">
+  Callback fired when the popover opens or closes.
+</ParamField>
+
+## Styling
+
+Each part has a `data-part` attribute. When the popover is open, `data-state` and `data-placement` are added to the trigger and content.
+
+```css
+[data-part="trigger"][data-state="open"] { /* trigger when open */ }
+[data-part="trigger"][data-state="closed"] { /* trigger when closed */ }
+
+[data-part="content"][data-state="open"] { /* content when open */ }
+[data-part="content"][data-state="closed"] { /* content when closed */ }
+
+[data-part="trigger"][data-placement="bottom-start"] { /* placement-aware trigger */ }
+[data-part="content"][data-placement="bottom-start"] { /* placement-aware content */ }
+```
+
+### Arrow styling
+
+The arrow requires CSS variables to render correctly.
+
+```css
+[data-part="arrow"] {
+  --arrow-background: white;
+  --arrow-size: 16px;
+}
+```
+
+For a drop shadow on the arrow, use `filter: drop-shadow(...)` on the content element, or use the `--arrow-shadow-color` variable.
+
+```css
+[data-part="arrow"] {
+  --arrow-shadow-color: rgba(0, 0, 0, 0.15);
+}
+```
+
+## Accessibility
+
+Adheres to the [Dialog WAI-ARIA design pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialogmodal).
+
+## Keyboard interactions
+
+| Key | Description |
+|-----|-------------|
+| `Space` / `Enter` | Opens or closes the popover when the trigger is focused |
+| `Escape` | Closes the popover and returns focus to the trigger |
+| `Tab` | Moves focus to the next focusable element inside the popover |
+| `Shift + Tab` | Moves focus to the previous focusable element inside the popover |

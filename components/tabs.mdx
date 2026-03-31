@@ -1,0 +1,343 @@
+---
+title: "Tabs"
+description: "A tabbed interface that organizes related content into selectable panels with full keyboard and ARIA support."
+---
+
+Tabs organize related content into selectable panels. Each tab trigger activates a corresponding content panel, keeping the rest hidden.
+
+**Features**
+
+- Mouse, touch, and keyboard interaction
+- LTR and RTL keyboard navigation
+- Follows the Tabs ARIA authoring pattern — triggers and panels are semantically linked
+- Focus management for tab panels without focusable children
+- Optional animated indicator
+- Automatic and manual activation modes
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install @zag-js/tabs @zag-js/react
+```
+```bash yarn
+yarn add @zag-js/tabs @zag-js/react
+```
+```bash pnpm
+pnpm add @zag-js/tabs @zag-js/react
+```
+</CodeGroup>
+
+## Usage
+
+<Tabs>
+  <Tab title="React">
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/react"
+    import * as tabs from "@zag-js/tabs"
+    import { useId } from "react"
+
+    const items = [
+      { value: "react", label: "React", content: "React content" },
+      { value: "vue", label: "Vue", content: "Vue content" },
+      { value: "solid", label: "Solid", content: "Solid content" },
+    ]
+
+    export function Tabs() {
+      const service = useMachine(tabs.machine, {
+        id: useId(),
+        defaultValue: "react",
+      })
+      const api = tabs.connect(service, normalizeProps)
+
+      return (
+        <div {...api.getRootProps()}>
+          <div {...api.getListProps()}>
+            {items.map((item) => (
+              <button key={item.value} {...api.getTriggerProps({ value: item.value })}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {items.map((item) => (
+            <div key={item.value} {...api.getContentProps({ value: item.value })}>
+              {item.content}
+            </div>
+          ))}
+        </div>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup>
+    import { useMachine, normalizeProps } from "@zag-js/vue"
+    import * as tabs from "@zag-js/tabs"
+    import { useId, computed } from "vue"
+
+    const items = [
+      { value: "react", label: "React", content: "React content" },
+      { value: "vue", label: "Vue", content: "Vue content" },
+    ]
+
+    const service = useMachine(tabs.machine, {
+      id: useId(),
+      defaultValue: "react",
+    })
+    const api = computed(() => tabs.connect(service, normalizeProps))
+    </script>
+
+    <template>
+      <div v-bind="api.getRootProps()">
+        <div v-bind="api.getListProps()">
+          <button
+            v-for="item in items"
+            :key="item.value"
+            v-bind="api.getTriggerProps({ value: item.value })"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+        <div
+          v-for="item in items"
+          :key="item.value"
+          v-bind="api.getContentProps({ value: item.value })"
+        >
+          {{ item.content }}
+        </div>
+      </div>
+    </template>
+    ```
+  </Tab>
+  <Tab title="Solid">
+    ```tsx
+    import { useMachine, normalizeProps } from "@zag-js/solid"
+    import * as tabs from "@zag-js/tabs"
+    import { createMemo, createUniqueId, For } from "solid-js"
+
+    const items = [
+      { value: "react", label: "React", content: "React content" },
+      { value: "vue", label: "Vue", content: "Vue content" },
+    ]
+
+    export function Tabs() {
+      const service = useMachine(tabs.machine, {
+        id: createUniqueId(),
+        defaultValue: "react",
+      })
+      const api = createMemo(() => tabs.connect(service, normalizeProps))
+
+      return (
+        <div {...api().getRootProps()}>
+          <div {...api().getListProps()}>
+            <For each={items}>
+              {(item) => (
+                <button {...api().getTriggerProps({ value: item.value })}>
+                  {item.label}
+                </button>
+              )}
+            </For>
+          </div>
+          <For each={items}>
+            {(item) => (
+              <div {...api().getContentProps({ value: item.value })}>
+                {item.content}
+              </div>
+            )}
+          </For>
+        </div>
+      )
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Controlled tabs
+
+Use `value` and `onValueChange` to control the selected tab externally.
+
+```tsx
+const [value, setValue] = useState("react")
+
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  value,
+  onValueChange(details) {
+    // details => { value: string }
+    setValue(details.value)
+  },
+})
+```
+
+### Disabling a tab
+
+Pass `disabled: true` to `getTriggerProps` to disable an individual tab.
+
+```tsx
+<button {...api.getTriggerProps({ value: "vue", disabled: true })}>Vue</button>
+```
+
+### Vertical orientation
+
+```tsx
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  orientation: "vertical",
+})
+```
+
+### Manual activation mode
+
+By default, a tab is selected as soon as it receives focus. Switch to manual mode so tabs only activate with `Enter` or a click.
+
+```tsx
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  activationMode: "manual",
+})
+```
+
+### Animated indicator
+
+Spread `api.getIndicatorProps()` on an indicator element to animate it between the active tab.
+
+```tsx
+<div {...api.getListProps()}>
+  {items.map((item) => (
+    <button key={item.value} {...api.getTriggerProps({ value: item.value })}>
+      {item.label}
+    </button>
+  ))}
+  <div {...api.getIndicatorProps()} />
+</div>
+```
+
+```css
+[data-part="indicator"] {
+  --transition-duration: 0.2s;
+  --transition-timing-function: ease-in-out;
+}
+```
+
+### Deselectable tabs
+
+Allow clicking the active tab to clear the current selection.
+
+```tsx
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  deselectable: true,
+})
+```
+
+### Link tabs
+
+When tab triggers are rendered as links, provide a `navigate` function to handle routing.
+
+```tsx
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  navigate(details) {
+    // details => { value: string, node: HTMLAnchorElement, href: string }
+    router.push(details.href)
+  },
+})
+```
+
+### RTL support
+
+```tsx
+const service = useMachine(tabs.machine, {
+  id: useId(),
+  dir: "rtl",
+})
+```
+
+## API reference
+
+<ParamField path="defaultValue" type="string">
+  The initially selected tab value (uncontrolled).
+</ParamField>
+
+<ParamField path="value" type="string | null">
+  The controlled selected tab value. Use with `onValueChange`.
+</ParamField>
+
+<ParamField path="orientation" type='"horizontal" | "vertical"'>
+  The orientation of the tab list. Defaults to `"horizontal"`.
+</ParamField>
+
+<ParamField path="activationMode" type='"automatic" | "manual"'>
+  Whether tabs activate on focus or require an explicit selection. Defaults to `"automatic"`.
+</ParamField>
+
+<ParamField path="loopFocus" type="boolean">
+  Whether arrow key navigation wraps from the last to first tab. Defaults to `true`.
+</ParamField>
+
+<ParamField path="deselectable" type="boolean">
+  Whether clicking the active tab clears the selection.
+</ParamField>
+
+<ParamField path="dir" type='"ltr" | "rtl"'>
+  The text direction. Defaults to `"ltr"`.
+</ParamField>
+
+<ParamField path="onValueChange" type="(details: { value: string }) => void">
+  Callback fired when the selected tab changes.
+</ParamField>
+
+<ParamField path="onFocusChange" type="(details: { focusedValue: string }) => void">
+  Callback fired when the focused tab changes.
+</ParamField>
+
+<ParamField path="navigate" type="(details: { value: string, node: HTMLElement, href: string }) => void">
+  Navigation handler for link-based tab triggers.
+</ParamField>
+
+## Styling
+
+### Selected state
+
+```css
+[data-part="trigger"][data-state="active"] { /* selected tab trigger */ }
+[data-part="content"][data-state="active"] { /* visible tab panel */ }
+```
+
+### Disabled state
+
+```css
+[data-part="trigger"][data-disabled] { /* disabled tab trigger */ }
+```
+
+### Focused state
+
+```css
+[data-part="trigger"]:focus-visible { /* individual focused trigger */ }
+[data-part="list"][data-focus] { /* list when any trigger is focused */ }
+```
+
+### Orientation
+
+```css
+[data-part="root"][data-orientation="horizontal"] { /* horizontal root */ }
+[data-part="root"][data-orientation="vertical"] { /* vertical root */ }
+[data-part="list"][data-orientation="horizontal"] { /* horizontal list */ }
+[data-part="list"][data-orientation="vertical"] { /* vertical list */ }
+[data-part="trigger"][data-orientation="horizontal"] { /* horizontal trigger */ }
+[data-part="trigger"][data-orientation="vertical"] { /* vertical trigger */ }
+[data-part="indicator"][data-orientation="horizontal"] { /* horizontal indicator */ }
+[data-part="indicator"][data-orientation="vertical"] { /* vertical indicator */ }
+```
+
+## Keyboard interactions
+
+| Key | Description |
+|-----|-------------|
+| `ArrowRight` / `ArrowDown` | Moves focus to the next tab trigger |
+| `ArrowLeft` / `ArrowUp` | Moves focus to the previous tab trigger |
+| `Home` | Moves focus to the first tab trigger |
+| `End` | Moves focus to the last tab trigger |
+| `Enter` / `Space` | Selects the focused tab (in manual activation mode) |
+| `Tab` | Moves focus into the active tab panel |
